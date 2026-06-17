@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ENSPY IA PIZZA – Commande Vocale</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- ===== HEADER ===== -->
+    <header class="header">
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-icon"></span>
+          <div>
+            <h1>ENSPY IA PIZZA</h1>
+            <p class="tagline">Commandez par la voix grâce à l'IA</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <button class="btn-panier" onclick="togglePanier()">
+            🛒 Panier <span class="badge" id="badge-count">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== BANNIÈRE COMPATIBILITÉ ===== -->
+    <div class="compat-banner" id="compat-banner">
+      <span id="compat-text">🎤 Détection du micro en cours…</span>
+      <button
+        class="compat-close"
+        onclick="
+          document.getElementById('compat-banner').style.display = 'none'
+        "
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- ===== MAIN ===== -->
+    <main class="main-container">
+      <!-- Colonne gauche : Interface vocale + chat -->
+      <section class="section-chat">
+        <!-- Bandeau IA -->
+        <div class="ai-banner">
+          <div class="ai-avatar">🤖</div>
+          <div>
+            <h2>Assistant IA Pizza</h2>
+            <p>Parlez ou écrivez votre commande en langage naturel</p>
+          </div>
+          <div class="ai-status"><span class="dot"></span> En ligne</div>
+        </div>
+
+        <!-- Fenêtre de conversation -->
+        <div class="chat-window" id="chat-window">
+          <div class="msg msg-bot">
+            <div class="msg-avatar">🤖</div>
+            <div class="msg-bubble">
+              Bonjour ! Bienvenue chez <strong>ENSPY IA PIZZA</strong> 🍕<br />
+              Je suis votre assistant IA. Dites-moi ce que vous souhaitez
+              commander !<br /><br />
+              Exemples :<br />
+              <em>"Je veux une Margherita grande"</em><br />
+              <em>"Deux pepperoni moyennes et un Coca"</em><br />
+              <em>"Montre-moi le menu"</em>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone de saisie -->
+        <div class="input-zone">
+          <div class="input-row">
+            <input
+              type="text"
+              id="user-input"
+              placeholder="Écrivez votre commande ici..."
+              onkeypress="handleKeyPress(event)"
+              autocomplete="off"
+            />
+            <button class="btn-send" onclick="envoyerMessage()" title="Envoyer">
+              ➤
+            </button>
+            <button
+              class="btn-mic"
+              id="btn-mic"
+              onclick="toggleVoice()"
+              title="Commande vocale – tous navigateurs"
+            >
+              🎤
+            </button>
+          </div>
+          <div class="suggestions">
+            <button
+              class="chip"
+              onclick="suggerer('Je veux une Margherita grande')"
+            >
+              Margherita grande
+            </button>
+            <button
+              class="chip"
+              onclick="suggerer('Deux Pepperoni et un Coca')"
+            >
+              2 Pepperoni + Coca
+            </button>
+            <button
+              class="chip"
+              onclick="suggerer('Pizza Africaine familiale')"
+            >
+              Africaine familiale
+            </button>
+            <button class="chip" onclick="suggerer('Menu')">
+              Voir le menu
+            </button>
+          </div>
+        </div>
+
+        <!-- Indicateur d'écoute -->
+        <div class="voice-indicator" id="voice-indicator" style="display: none">
+          <div class="pulse-ring"></div>
+          <span
+            >🎤 Enregistrement en cours… Cliquez à nouveau pour terminer</span
+          >
+        </div>
+      </section>
+
+      <!-- Colonne droite : Menu + Panier -->
+      <aside class="section-aside">
+        <!-- Menu rapide -->
+        <div class="card">
+          <h3 class="card-title">📋 Notre Menu</h3>
+          <div class="menu-grid">
+            {% for key, pizza in menu.pizzas.items() %}
+            <div
+              class="menu-item"
+              onclick="suggerer('Je veux une {{ pizza.nom }} moyenne')"
+            >
+              <div class="pizza-emoji"></div>
+              <div class="pizza-info">
+                <strong>{{ pizza.nom }}</strong>
+                <span class="pizza-desc">{{ pizza.description }}</span>
+                <span class="pizza-prix"
+                  >{{ "{:,}".format(pizza.prix) }} FCFA</span
+                >
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Panier -->
+        <div class="card" id="panier-card">
+          <h3 class="card-title">🛒 Votre Commande</h3>
+          <div id="panier-content">
+            <p class="empty-msg">Votre panier est vide.</p>
+          </div>
+          <div id="panier-total" class="panier-total" style="display: none">
+            <div class="total-line">
+              <span>Total</span>
+              <span id="total-montant" class="total-amount">0 FCFA</span>
+            </div>
+            <div class="panier-actions">
+              <button class="btn-vider" onclick="viderPanier()">
+                🗑️ Vider
+              </button>
+              <button class="btn-confirmer" onclick="confirmerCommande()">
+                ✅ Confirmer
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ===== MODAL CONFIRMATION ===== -->
+    <div class="modal-overlay" id="modal-confirmation" style="display: none">
+      <div class="modal">
+        <div class="modal-icon">✅</div>
+        <h2>Commande Confirmée !</h2>
+        <div id="modal-details"></div>
+        <button class="btn-close-modal" onclick="fermerModal()">
+          Nouvelle commande
+        </button>
+      </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>
